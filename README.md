@@ -1,3 +1,47 @@
+# CENTRA-NF: Domain-Specific Language untuk Optimasi Data Center
+
+## Arsitektur Eksekusi
+
+CENTRA-NF menggunakan eksekusi deterministik berbasis DAG (Directed Acyclic Graph) 8-layer. Setiap instruksi yang melibatkan buffer (DATA, COMPRESS, VERIFY-INTEGRITY) akan membentuk node pada DAG dengan dependensi eksplisit antar buffer.
+
+- **Buffer Pool**: Semua data multimedia dikelola melalui pool buffer yang aman dan deterministic.
+- **DAG**: Setiap node merepresentasikan operasi (misal: deklarasi buffer, kompresi, verifikasi) dan menyimpan dependencies ke node lain (misal: COMPRESS output tergantung pada input buffer).
+- **Eksekusi**: Executor akan menjalankan instruksi secara berurutan, membangun DAG, dan pada akhir eksekusi akan menampilkan struktur DAG yang terbentuk.
+
+## Contoh Output Eksekusi
+
+```
+Parse successful. Building IR...
+Executing IR with 3 instructions...
+ENV CONFIG = default
+DATA INPUT : VideoMp4 (node #0)
+DATA OUTPUT : ImageJpg (node #1)
+COMPRESS INPUT TO OUTPUT (node #2)
+DAG Structure:
+	Node #0 | Layer: L2 | Depends on: []
+	Node #1 | Layer: L2 | Depends on: []
+	Node #2 | Layer: L5 | Depends on: [0]
+✓ Program completed successfully
+```
+
+## Spesifikasi Bahasa (v0.1)
+
+- **DIVISIONS**: IDENTIFICATION, ENVIRONMENT, DATA, PROCEDURE (urutan wajib)
+- **KEYWORDS**: COMPRESS, VERIFY-INTEGRITY
+- **DATA TYPES**: VIDEO-MP4, IMAGE-JPG, FINANCIAL-DECIMAL
+- **SINTAKS**: Nilai environment menggunakan string literal, deklarasi data bertipe, pemisah antar entri menggunakan titik.
+
+## Eksekusi Deterministik
+
+Eksekusi dilakukan layer-by-layer sesuai urutan DAG. Tidak ada global state, semua buffer dan dependensi eksplisit.
+
+## Pengembangan Lanjutan
+
+- Visualisasi DAG
+- Eksekusi paralel per layer
+- Ekstensi bahasa: loop, kondisional, I/O file
+
+---
 # CENTRA-NF Language
 
 This repository hosts the **CENTRA-NF** domain-specific language designed for data center optimization, high-performance compression, multimedia processing, and long-running systems.

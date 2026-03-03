@@ -10,6 +10,7 @@ pub enum IrInstruction {
 }
 
 /// A linear IR program sequence.
+#[derive(Debug)]
 pub struct IrProgram {
     pub instructions: Vec<IrInstruction>,
 }

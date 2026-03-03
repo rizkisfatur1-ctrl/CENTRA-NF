@@ -4,6 +4,9 @@
 pub mod buffers;
 pub mod dag;
 pub mod scheduler;
+pub mod executor;
+
+pub use executor::{Executor, ExecutionStatus, Instruction};
 
 /// entry point for compress operation - delegates to cobol-protocol crate
 pub fn compress(data: &[u8]) -> Vec<u8> {

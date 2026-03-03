@@ -88,7 +88,6 @@ fn parse_environment(
     }
     while let Some(tok) = iter.peek() {
         match tok {
-            Token::Dot => { iter.next(); break; }
             Token::EndOfFile
             | Token::Identification
             | Token::Environment
@@ -100,9 +99,18 @@ fn parse_environment(
                 // expect a string literal next
                 if let Some(Token::StringLiteral(val)) = iter.next() {
                     entries.push(crate::ast::EnvironmentEntry { key: k, value: val });
+                    // skip any trailing dots
+                    while let Some(Token::Dot) = iter.peek() {
+                        iter.next();
+                    }
                 }
             }
-            _ => { iter.next(); }
+            Token::Dot => {
+                iter.next();
+            }
+            _ => {
+                iter.next();
+            }
         }
     }
     Ok(Environment { entries })
@@ -118,7 +126,6 @@ fn parse_data(
     }
     while let Some(tok) = iter.peek() {
         match tok {
-            Token::Dot => { iter.next(); break; }
             Token::EndOfFile
             | Token::Identification
             | Token::Environment
@@ -136,7 +143,14 @@ fn parse_data(
                         _ => continue,
                     };
                     entries.push(crate::ast::DataEntry { name: n, data_type: dtype });
+                    // skip any trailing dots
+                    while let Some(Token::Dot) = iter.peek() {
+                        iter.next();
+                    }
                 }
+            }
+            Token::Dot => {
+                iter.next();
             }
             _ => { iter.next(); }
         }
@@ -154,18 +168,60 @@ fn parse_procedure(
     }
     while let Some(tok) = iter.peek() {
         match tok {
-            Token::Dot => { iter.next(); break; }
             Token::EndOfFile
             | Token::Identification
             | Token::Environment
             | Token::Data
             | Token::Procedure => break,
             Token::Compress => {
-                statements.push("COMPRESS".to_string());
-                iter.next();
+                iter.next(); // consume COMPRESS token
+                let mut stmt = vec!["COMPRESS".to_string()];
+                // collect arguments until dot or keyword
+                loop {
+                    match iter.peek() {
+                        Some(Token::Dot)
+                        | Some(Token::EndOfFile)
+                        | Some(Token::Identification)
+                        | Some(Token::Environment)
+                        | Some(Token::Data)
+                        | Some(Token::Procedure) => break,
+                        Some(Token::VerifyIntegrity) | Some(Token::Compress) => break,
+                        Some(Token::Identifier(id)) => {
+                            stmt.push(id.clone());
+                            iter.next();
+                        }
+                        _ => {
+                            iter.next();
+                        }
+                    }
+                }
+                statements.push(stmt.join(" "));
             }
             Token::VerifyIntegrity => {
-                statements.push("VERIFY-INTEGRITY".to_string());
+                iter.next(); // consume VERIFY-INTEGRITY token
+                let mut stmt = vec!["VERIFY-INTEGRITY".to_string()];
+                // collect arguments until dot or keyword
+                loop {
+                    match iter.peek() {
+                        Some(Token::Dot)
+                        | Some(Token::EndOfFile)
+                        | Some(Token::Identification)
+                        | Some(Token::Environment)
+                        | Some(Token::Data)
+                        | Some(Token::Procedure) => break,
+                        Some(Token::VerifyIntegrity) | Some(Token::Compress) => break,
+                        Some(Token::Identifier(id)) => {
+                            stmt.push(id.clone());
+                            iter.next();
+                        }
+                        _ => {
+                            iter.next();
+                        }
+                    }
+                }
+                statements.push(stmt.join(" "));
+            }
+            Token::Dot => {
                 iter.next();
             }
             _ => { iter.next(); }

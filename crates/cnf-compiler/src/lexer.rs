@@ -58,22 +58,52 @@ impl<'a> Lexer<'a> {
     }
 
     pub fn tokenize(mut self) -> Vec<Token> {
-        // quick pre-processing: ensure dots are separated by whitespace
-        let spaced = self
-            .input
-            .replace('.', " . ")
-            // hyphen handling is left for keyword matching
-            ;
-
+        // Strategy: first extract quoted strings, replace with placeholders, tokenize, then restore.
+        let mut quoted_strings: Vec<String> = Vec::new();
+        let mut temp_input = self.input.to_string();
+        
+        // Extract quoted strings
+        let mut result = String::new();
+        let mut in_quote = false;
+        let mut current_str = String::new();
+        for ch in temp_input.chars() {
+            if ch == '"' {
+                if in_quote {
+                    // end of quote
+                    quoted_strings.push(current_str.clone());
+                    result.push_str(&format!("__QUOTE_{}__", quoted_strings.len() - 1));
+                    current_str.clear();
+                    in_quote = false;
+                } else {
+                    in_quote = true;
+                }
+            } else if in_quote {
+                current_str.push(ch);
+            } else {
+                result.push(ch);
+            }
+        }
+        
+        // now tokenize with dots separated
+        let spaced = result.replace('.', " . ");
+        
         for raw in spaced
             .split_whitespace()
             .map(|s| s.trim())
             .filter(|s| !s.is_empty())
         {
-            let tok = if raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2 {
-                // quoted string literal
-                let inner = &raw[1..raw.len() - 1];
-                Token::StringLiteral(inner.to_string())
+            let tok = if raw.starts_with("__QUOTE_") && raw.ends_with("__") {
+                // extract quote index
+                let idx_str = &raw[8..raw.len()-2];
+                if let Ok(idx) = idx_str.parse::<usize>() {
+                    if idx < quoted_strings.len() {
+                        Token::StringLiteral(quoted_strings[idx].clone())
+                    } else {
+                        Token::Identifier(raw.to_string())
+                    }
+                } else {
+                    Token::Identifier(raw.to_string())
+                }
             } else {
                 let upper = raw.to_uppercase();
                 match upper.as_str() {
