@@ -1,4 +1,18 @@
 impl Dag {
+    /// Export DAG structure to Graphviz DOT format as a String
+    pub fn to_dot(&self) -> String {
+        let mut dot = String::from("digraph DAG {\n");
+        for node in &self.nodes {
+            dot.push_str(&format!("  {} [label=\"#{}: {:?}\"]\n", node.id, node.id, node.layer));
+            for &dep in &node.dependencies {
+                dot.push_str(&format!("  {} -> {}\n", dep, node.id));
+            }
+        }
+        dot.push_str("}\n");
+        dot
+    }
+}
+impl Dag {
     /// Print DAG nodes and their dependencies for debugging
     pub fn debug_print(&self) {
         println!("DAG Structure:");

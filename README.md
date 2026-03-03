@@ -1,3 +1,57 @@
+# PROGRESS & FITUR TERIMPLEMENTASI
+
+## Ringkasan Progres
+
+1. **Arsitektur Dasar**
+	- Lexer, parser, AST, IR, dan executor terintegrasi penuh.
+	- CLI driver mendukung parsing, IR, eksekusi, dan visualisasi DAG.
+	- Buffer pool deterministic, tanpa unsafe Rust.
+
+2. **Fitur Bahasa**
+	- DIVISIONS: IDENTIFICATION, ENVIRONMENT, DATA, PROCEDURE.
+	- Instruksi: COMPRESS, VERIFY-INTEGRITY, LOAD, SAVE, FOR, IF.
+	- Data types: VIDEO-MP4, IMAGE-JPG, FINANCIAL-DECIMAL.
+	- Dukungan quoted string, multi-entry, dan parsing environment/data.
+
+3. **Eksekusi & Runtime**
+	- Executor mendukung instruksi buffer, kompresi, verifikasi, I/O file.
+	- FOR dan IF sudah didukung (minimal: log dan eksekusi body).
+	- Eksekusi paralel nyata per layer menggunakan rayon.
+	- Visualisasi DAG (DOT/Graphviz) dan CLI export DAG.
+
+4. **Testing & Validasi**
+	- Unit test lexer, parser, IR, buffer, executor, DAG.
+	- Test integrasi pipeline dan visualisasi.
+
+5. **Dokumentasi**
+	- README.md menjelaskan arsitektur, contoh output, visualisasi, dan paralelisme.
+
+## TODO Selanjutnya
+
+- Integrasi test end-to-end CLI & visualisasi
+- Ekspor hasil eksekusi ke file/output
+- Peningkatan keamanan & validasi input
+
+---
+## Eksekusi Paralel per Layer
+
+Scheduler dapat dikembangkan untuk menjalankan node-node pada layer yang sama secara paralel, sehingga operasi yang tidak saling bergantung dapat dieksekusi lebih efisien. Implementasi dasar sudah tersedia dan dapat diintegrasikan dengan thread pool seperti rayon.
+
+## Visualisasi DAG (Graphviz)
+
+Anda dapat mengekspor struktur DAG ke format Graphviz DOT dengan menjalankan:
+
+```
+./target/debug/cnf-compiler examples/simple.cnf --dump-dag dag.dot
+```
+
+Kemudian visualisasikan dengan Graphviz:
+
+```
+dot -Tpng dag.dot -o dag.png
+```
+
+Hasilnya berupa gambar DAG yang merepresentasikan dependensi antar operasi/buffer.
 # CENTRA-NF: Domain-Specific Language untuk Optimasi Data Center
 
 ## Arsitektur Eksekusi

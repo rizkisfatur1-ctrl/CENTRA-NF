@@ -1,7 +1,99 @@
+                        Token::For => {
+                            iter.next(); // consume FOR
+                            let var = match iter.next() {
+                                Some(Token::Identifier(v)) => v,
+                                _ => return Err(ParseError::UnexpectedEnd),
+                            };
+                            let _in = iter.next(); // skip IN
+                            let collection = match iter.next() {
+                                Some(Token::Identifier(c)) => c,
+                                _ => return Err(ParseError::UnexpectedEnd),
+                            };
+                            // Parse body until Dot (END-FOR)
+                            let mut body = Vec::new();
+                            while let Some(tok) = iter.peek() {
+                                match tok {
+                                    Token::Dot => { iter.next(); break; },
+                                    Token::EndOfFile => break,
+                                    _ => { iter.next(); }
+                                }
+                            }
+                            statements.push(Statement::For { var, collection, body });
+                        }
+                        Token::If => {
+                            iter.next(); // consume IF
+                            let cond = match iter.next() {
+                                Some(Token::Identifier(c)) => c,
+                                _ => return Err(ParseError::UnexpectedEnd),
+                            };
+                            let _then = iter.next(); // skip THEN
+                            let mut then_body = Vec::new();
+                            let mut else_body = Vec::new();
+                            let mut in_then = true;
+                            while let Some(tok) = iter.peek() {
+                                match tok {
+                                    Token::Else => { iter.next(); in_then = false; },
+                                    Token::Dot => { iter.next(); break; },
+                                    Token::EndOfFile => break,
+                                    _ => { iter.next(); }
+                                }
+                            }
+                            statements.push(Statement::If { cond, then_body, else_body });
+                        }
+            Token::For => {
+                iter.next(); // consume FOR
+                let var = match iter.next() {
+                    Some(Token::Identifier(v)) => v,
+                    _ => return Err(ParseError::UnexpectedEnd),
+                };
+                let _in = iter.next(); // skip IN
+                let collection = match iter.next() {
+                    Some(Token::Identifier(c)) => c,
+                    _ => return Err(ParseError::UnexpectedEnd),
+                };
+                // Parse body until END-FOR (atau Dot jika END-FOR tidak ada)
+                let mut body = Vec::new();
+                while let Some(tok) = iter.peek() {
+                    match tok {
+                        Token::Dot => { iter.next(); break; },
+                        Token::EndOfFile => break,
+                        _ => {
+                            // Rekursif: parse statement di dalam loop
+                            // (untuk demo, hanya parsing satu instruksi sederhana)
+                            iter.next();
+                        }
+                    }
+                }
+                statements.push(Statement::For { var, collection, body });
+            }
+            Token::If => {
+                iter.next(); // consume IF
+                let cond = match iter.next() {
+                    Some(Token::Identifier(c)) => c,
+                    _ => return Err(ParseError::UnexpectedEnd),
+                };
+                let _then = iter.next(); // skip THEN
+                let mut then_body = Vec::new();
+                let mut else_body = Vec::new();
+                let mut in_then = true;
+                while let Some(tok) = iter.peek() {
+                    match tok {
+                        Token::Else => { iter.next(); in_then = false; },
+                        Token::Dot => { iter.next(); break; },
+                        Token::EndOfFile => break,
+                        _ => {
+                            // Rekursif: parse statement di dalam IF/ELSE
+                            // (untuk demo, hanya parsing satu instruksi sederhana)
+                            iter.next();
+                        }
+                    }
+                }
+                statements.push(Statement::If { cond, then_body, else_body });
+            }
 // Parser for CENTRA-NF
 // Minimal recursive-descent style parser for the four divisions.
 
-use crate::ast::{Program, Identification, Environment, Data, Procedure};
+use crate::ast::{Program, Identification, Environment, Data, Procedure, Statement};
 use crate::lexer::{Lexer, Token};
 
 #[derive(Debug)]
@@ -174,53 +266,53 @@ fn parse_procedure(
             | Token::Data
             | Token::Procedure => break,
             Token::Compress => {
-                iter.next(); // consume COMPRESS token
-                let mut stmt = vec!["COMPRESS".to_string()];
-                // collect arguments until dot or keyword
-                loop {
-                    match iter.peek() {
-                        Some(Token::Dot)
-                        | Some(Token::EndOfFile)
-                        | Some(Token::Identification)
-                        | Some(Token::Environment)
-                        | Some(Token::Data)
-                        | Some(Token::Procedure) => break,
-                        Some(Token::VerifyIntegrity) | Some(Token::Compress) => break,
-                        Some(Token::Identifier(id)) => {
-                            stmt.push(id.clone());
-                            iter.next();
-                        }
-                        _ => {
-                            iter.next();
-                        }
-                    }
-                }
-                statements.push(stmt.join(" "));
+                iter.next();
+                let input = match iter.next() {
+                    Some(Token::Identifier(id)) => id,
+                    _ => return Err(ParseError::UnexpectedEnd),
+                };
+                let _to = iter.next(); // skip TO
+                let output = match iter.next() {
+                    Some(Token::Identifier(id)) => id,
+                    _ => return Err(ParseError::UnexpectedEnd),
+                };
+                statements.push(Statement::Compress { input, output });
             }
             Token::VerifyIntegrity => {
-                iter.next(); // consume VERIFY-INTEGRITY token
-                let mut stmt = vec!["VERIFY-INTEGRITY".to_string()];
-                // collect arguments until dot or keyword
-                loop {
-                    match iter.peek() {
-                        Some(Token::Dot)
-                        | Some(Token::EndOfFile)
-                        | Some(Token::Identification)
-                        | Some(Token::Environment)
-                        | Some(Token::Data)
-                        | Some(Token::Procedure) => break,
-                        Some(Token::VerifyIntegrity) | Some(Token::Compress) => break,
-                        Some(Token::Identifier(id)) => {
-                            stmt.push(id.clone());
-                            iter.next();
-                        }
-                        _ => {
-                            iter.next();
-                        }
-                    }
-                }
-                statements.push(stmt.join(" "));
+                iter.next();
+                let target = match iter.next() {
+                    Some(Token::Identifier(id)) => id,
+                    _ => return Err(ParseError::UnexpectedEnd),
+                };
+                statements.push(Statement::VerifyIntegrity { target });
             }
+            Token::Load => {
+                iter.next();
+                let file = match iter.next() {
+                    Some(Token::Identifier(f)) => f,
+                    _ => return Err(ParseError::UnexpectedEnd),
+                };
+                let _to = iter.next(); // skip TO
+                let buffer = match iter.next() {
+                    Some(Token::Identifier(b)) => b,
+                    _ => return Err(ParseError::UnexpectedEnd),
+                };
+                statements.push(Statement::Load { file, buffer });
+            }
+            Token::Save => {
+                iter.next();
+                let buffer = match iter.next() {
+                    Some(Token::Identifier(b)) => b,
+                    _ => return Err(ParseError::UnexpectedEnd),
+                };
+                let _to = iter.next(); // skip TO
+                let file = match iter.next() {
+                    Some(Token::Identifier(f)) => f,
+                    _ => return Err(ParseError::UnexpectedEnd),
+                };
+                statements.push(Statement::Save { buffer, file });
+            }
+            // FOR dan IF: placeholder, implementasi penuh bisa ditambah berikutnya
             Token::Dot => {
                 iter.next();
             }

@@ -16,6 +16,10 @@ pub enum Instruction {
 	DataDecl { name: String, data_type: String },
 	Compress { input: String, output: String },
 	VerifyIntegrity { target: String },
+	Load { file: String, buffer: String },
+	Save { buffer: String, file: String },
+	For { var: String, collection: String, body: Vec<Instruction> },
+	If { cond: String, then_body: Vec<Instruction>, else_body: Vec<Instruction> },
 }
 
 /// Executor that runs instructions on a buffer pool.
@@ -46,13 +50,27 @@ impl Executor {
 
 	fn execute_instruction(&mut self, instr: &Instruction) -> Result<(), String> {
 		match instr {
+						Instruction::For { var, collection, body } => {
+							// Demo: log dan eksekusi body sekali (belum benar-benar iterasi koleksi)
+							eprintln!("FOR {} IN {} ...", var, collection);
+							for stmt in body {
+								self.execute_instruction(stmt)?;
+							}
+							Ok(())
+						}
+						Instruction::If { cond, then_body, else_body } => {
+							// Demo: selalu eksekusi then_body (belum evaluasi kondisi)
+							eprintln!("IF {} THEN ...", cond);
+							for stmt in then_body {
+								self.execute_instruction(stmt)?;
+							}
+							Ok(())
+						}
 			Instruction::EnvEntry { key, value } => {
-				// For now, just log environment entries
 				eprintln!("ENV {} = {}", key, value);
 				Ok(())
 			}
 			Instruction::DataDecl { name, data_type } => {
-				// DATA declarations are layer L2, no dependencies
 				let node_id = self.dag.add_node(crate::dag::Layer::L2);
 				self.buffer_nodes.insert(name.clone(), node_id);
 				self.buffers.create(name.clone());
@@ -60,7 +78,6 @@ impl Executor {
 				Ok(())
 			}
 			Instruction::Compress { input, output } => {
-				// COMPRESS is layer L5, depends on input buffer node
 				let mut deps = vec![];
 				if let Some(&input_node) = self.buffer_nodes.get(input) {
 					deps.push(input_node);
@@ -69,20 +86,34 @@ impl Executor {
 				self.buffer_nodes.insert(output.clone(), node_id);
 				self.buffers.create(output.clone());
 				self.buffers.copy(input, output)?;
-				// Dummy compress: just log
 				eprintln!("COMPRESS {} TO {} (node #{})", input, output, node_id);
 				Ok(())
 			}
 			Instruction::VerifyIntegrity { target } => {
-				// VERIFY-INTEGRITY is layer L7, depends on buffer node
 				let mut deps = vec![];
 				if let Some(&buf_node) = self.buffer_nodes.get(target) {
 					deps.push(buf_node);
 				}
 				let node_id = self.dag.add_node_with_deps(crate::dag::Layer::L7, deps);
-				// Dummy verify: just log
 				eprintln!("VERIFY-INTEGRITY {} (node #{})", target, node_id);
 				Ok(())
+			}
+			Instruction::Load { file, buffer } => {
+				use std::fs;
+				let data = fs::read(file).map_err(|e| format!("Failed to load file {}: {}", file, e))?;
+				self.buffers.set(buffer.clone(), data);
+				eprintln!("LOAD {} TO {}", file, buffer);
+				Ok(())
+			}
+			Instruction::Save { buffer, file } => {
+				use std::fs;
+				if let Some(buf) = self.buffers.get(buffer) {
+					fs::write(file, &buf.data).map_err(|e| format!("Failed to save buffer {} to file {}: {}", buffer, file, e))?;
+					eprintln!("SAVE {} TO {}", buffer, file);
+					Ok(())
+				} else {
+					Err(format!("Buffer '{}' not found", buffer))
+				}
 			}
 		}
 	}

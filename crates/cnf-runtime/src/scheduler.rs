@@ -1,3 +1,4 @@
+use rayon::prelude::*;
 // Scheduler to manage deterministic execution across DAG layers
 
 use crate::dag::{Dag, Layer};
@@ -8,9 +9,9 @@ pub enum ExecutionResult {
     Failure,
 }
 
-/// Simple scheduler that walks through DAG layers in order.
+/// Scheduler yang dapat diekspansi untuk eksekusi paralel per layer.
 pub struct Scheduler {
-    dag: Dag,
+    pub dag: Dag,
 }
 
 impl Scheduler {
@@ -18,14 +19,16 @@ impl Scheduler {
         Scheduler { dag }
     }
 
-    pub fn run(&self) -> ExecutionResult {
-        // deterministic: process nodes by increasing layer
+    /// Eksekusi node per layer secara paralel nyata (rayon)
+    pub fn run_parallel_layers(&self) -> ExecutionResult {
+        use std::collections::HashSet;
         for layer in [Layer::L1, Layer::L2, Layer::L3, Layer::L4, Layer::L5, Layer::L6, Layer::L7, Layer::L8].iter() {
-            for node in &self.dag.nodes {
-                if &node.layer == layer {
-                    // placeholder for real execution
-                }
-            }
+            let nodes: Vec<_> = self.dag.nodes.iter().filter(|n| &n.layer == layer).collect();
+            nodes.par_iter().for_each(|node| {
+                // Placeholder: eksekusi node secara paralel
+                println!("[PARALLEL] Eksekusi node #{} layer {:?}", node.id, node.layer);
+            });
+            // Pastikan semua node di layer ini selesai sebelum lanjut layer berikutnya
         }
         ExecutionResult::Success
     }

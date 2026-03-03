@@ -7,6 +7,10 @@ pub enum IrInstruction {
     DataDecl { name: String, data_type: crate::ast::DataType },
     Compress { input: String, output: String },
     VerifyIntegrity { target: String },
+    Load { file: String, buffer: String },
+    Save { buffer: String, file: String },
+    For { var: String, collection: String, body: Vec<IrInstruction> },
+    If { cond: String, then_body: Vec<IrInstruction>, else_body: Vec<IrInstruction> },
 }
 
 /// A linear IR program sequence.
@@ -20,6 +24,8 @@ impl IrProgram {
         IrProgram { instructions: Vec::new() }
     }
 }
+
+use crate::ast::Statement;
 
 impl From<crate::ast::Program> for IrProgram {
     fn from(program: crate::ast::Program) -> IrProgram {
@@ -37,21 +43,66 @@ impl From<crate::ast::Program> for IrProgram {
         }
         if let Some(proc) = program.procedure {
             for stmt in proc.statements {
-                let parts: Vec<&str> = stmt.split_whitespace().collect();
-                match parts.as_slice() {
-                    ["COMPRESS", input, "TO", output] => {
+                match stmt {
+                    Statement::Compress { input, output } => {
                         ir.instructions.push(IrInstruction::Compress {
-                            input: input.to_string(),
-                            output: output.to_string(),
+                            input: input.clone(),
+                            output: output.clone(),
                         });
                     }
-                    ["VERIFY-INTEGRITY", target] => {
+                    Statement::VerifyIntegrity { target } => {
                         ir.instructions.push(IrInstruction::VerifyIntegrity {
-                            target: target.to_string(),
+                            target: target.clone(),
                         });
                     }
-                    _ => {}
+                    Statement::Load { file, buffer } => {
+                        ir.instructions.push(IrInstruction::Load {
+                            file: file.clone(),
+                            buffer: buffer.clone(),
+                        });
+                    }
+                    Statement::Save { buffer, file } => {
+                        ir.instructions.push(IrInstruction::Save {
+                            buffer: buffer.clone(),
+                            file: file.clone(),
+                        });
+                    }
+                    Statement::For { var, collection, body } => {
+                        let body_ir: Vec<IrInstruction> = body.iter().map(|s| statement_to_ir(s)).collect();
+                        ir.instructions.push(IrInstruction::For {
+                            var: var.clone(),
+                            collection: collection.clone(),
+                            body: body_ir,
+                        });
+                    }
+                    Statement::If { cond, then_body, else_body } => {
+                        let then_ir: Vec<IrInstruction> = then_body.iter().map(|s| statement_to_ir(s)).collect();
+                        let else_ir: Vec<IrInstruction> = else_body.iter().map(|s| statement_to_ir(s)).collect();
+                        ir.instructions.push(IrInstruction::If {
+                            cond: cond.clone(),
+                            then_body: then_ir,
+                            else_body: else_ir,
+                        });
+                    }
                 }
+            fn statement_to_ir(stmt: &crate::ast::Statement) -> IrInstruction {
+                match stmt {
+                    crate::ast::Statement::Compress { input, output } => IrInstruction::Compress { input: input.clone(), output: output.clone() },
+                    crate::ast::Statement::VerifyIntegrity { target } => IrInstruction::VerifyIntegrity { target: target.clone() },
+                    crate::ast::Statement::Load { file, buffer } => IrInstruction::Load { file: file.clone(), buffer: buffer.clone() },
+                    crate::ast::Statement::Save { buffer, file } => IrInstruction::Save { buffer: buffer.clone(), file: file.clone() },
+                    crate::ast::Statement::For { var, collection, body } => IrInstruction::For {
+                        var: var.clone(),
+                        collection: collection.clone(),
+                        body: body.iter().map(|s| statement_to_ir(s)).collect(),
+                    },
+                    crate::ast::Statement::If { cond, then_body, else_body } => IrInstruction::If {
+                        cond: cond.clone(),
+                        then_body: then_body.iter().map(|s| statement_to_ir(s)).collect(),
+                        else_body: else_body.iter().map(|s| statement_to_ir(s)).collect(),
+                    },
+                }
+            }
             }
         }
         ir

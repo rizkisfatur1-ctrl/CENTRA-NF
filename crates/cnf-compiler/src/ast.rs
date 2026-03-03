@@ -46,5 +46,15 @@ pub enum DataType {
 
 #[derive(Debug, PartialEq)]
 pub struct Procedure {
-    pub statements: Vec<String>,
+    pub statements: Vec<Statement>,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Statement {
+    Compress { input: String, output: String },
+    VerifyIntegrity { target: String },
+    Load { file: String, buffer: String },
+    Save { buffer: String, file: String },
+    For { var: String, collection: String, body: Vec<Statement> },
+    If { cond: String, then_body: Vec<Statement>, else_body: Vec<Statement> },
 }

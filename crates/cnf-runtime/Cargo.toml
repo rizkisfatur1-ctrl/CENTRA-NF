@@ -6,3 +6,4 @@ edition = "2021"
 [dependencies]
 cobol-protocol-v153 = { path = "../cobol-protocol-v153" }
 cnf-security = { path = "../cnf-security" }
+rayon = "1.11.0"
