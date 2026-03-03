@@ -1,0 +1,8 @@
+[package]
+name = "cnf-runtime"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+cobol-protocol-v153 = { path = "../cobol-protocol-v153" }
+cnf-security = { path = "../cnf-security" }

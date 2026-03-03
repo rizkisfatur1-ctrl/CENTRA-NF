@@ -1,0 +1,11 @@
+[package]
+name = "cnf-compiler"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+cnf-runtime = { path = "../cnf-runtime" }
+
+[[bin]]
+name = "cnf-compiler"
+path = "src/main.rs"
